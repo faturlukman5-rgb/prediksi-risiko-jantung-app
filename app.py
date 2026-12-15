@@ -136,10 +136,10 @@ with tab3:
         st.code(export_text(model, feature_names=model_columns), language="text")
 
 with tab4:
-    st.header("🩺 Simulasi Skrining Risiko Penyakit Jantung")
+    st.header("🩺 Cek Risiko Kesehatan Jantung Anda")
     st.markdown(
-        "Silakan masukkan data kondisi kesehatan dan hasil pemeriksaan medis pasien di bawah ini, "
-        "lalu klik tombol **Prediksi Risiko** untuk melihat hasil analisis model."
+        "Isi data diri dan hasil pemeriksaan kesehatan dasar di bawah ini menggunakan bahasa yang sederhana, "
+        "lalu tekan tombol **Cek Hasil Prediksi** untuk mengetahui tingkat risiko penyakit jantung."
     )
 
     with st.form("form_prediksi"):
@@ -147,84 +147,85 @@ with tab4:
 
         with col_i1:
             age = st.slider(
-                "Usia Pasien (Tahun)", 20, 100, 54,
-                help="Usia pasien dalam satuan tahun."
+                "1. Usia Anda Saat Ini (Tahun)", 20, 100, 54,
+                help="Geser sesuai usia pasien."
             )
             sex = st.selectbox(
-                "Jenis Kelamin", [1, 0],
+                "2. Jenis Kelamin", [1, 0],
                 format_func=lambda x: "Laki-laki" if x == 1 else "Perempuan"
             )
             cp = st.selectbox(
-                "Jenis Nyeri Dada yang Dirasakan", [0, 1, 2, 3],
+                "3. Keluhan Nyeri Dada yang Dirasakan", [0, 1, 2, 3],
                 format_func=lambda x: {
-                    0: "0 - Nyeri dada khas jantung (Typical Angina)",
-                    1: "1 - Nyeri dada tidak khas (Atypical Angina)",
-                    2: "2 - Nyeri dada bukan karena jantung (Non-anginal)",
-                    3: "3 - Tanpa gejala nyeri dada (Asymptomatic)"
+                    0: "Nyeri dada berat terasa menekan (khas gejala jantung)",
+                    1: "Nyeri dada ringan / terasa tidak nyaman sesekali",
+                    2: "Nyeri dada bukan karena jantung (misal: masuk angin/otot)",
+                    3: "Tidak pernah merasakan nyeri dada sama sekali"
                 }[x],
-                help="Kategori keluhan nyeri dada berdasarkan evaluasi klinis."
+                help="Pilih kondisi keluhan di bagian dada yang paling sesuai."
             )
             trestbps = st.slider(
-                "Tekanan Darah Istirahat (mmHg)", 80, 220, 130,
-                help="Tekanan darah sistolik saat pasien dalam kondisi istirahat (normal: ±120 mmHg)."
+                "4. Tekanan Darah Tensi Atas / Sistolik (mmHg)", 80, 220, 130,
+                help="Angka atas saat cek tensi dalam keadaan santai (Normal: sekitar 110–120)."
             )
             chol = st.slider(
-                "Kadar Kolesterol Total (mg/dl)", 100, 600, 240,
-                help="Kadar kolesterol serum dalam darah (batas normal: < 200 mg/dl)."
+                "5. Kadar Kolesterol Total (mg/dl)", 100, 600, 240,
+                help="Hasil cek darah kolesterol (Batas normal: di bawah 200 mg/dl)."
             )
 
         with col_i2:
             fbs = st.selectbox(
-                "Gula Darah Puasa > 120 mg/dl?", [0, 1],
-                format_func=lambda x: "Ya (> 120 mg/dl — Tinggi)" if x == 1 else "Tidak (≤ 120 mg/dl — Normal)",
-                help="Indikator kadar gula darah saat berpuasa."
+                "6. Apakah Gula Darah Puasa Tinggi (> 120 mg/dl)?", [0, 1],
+                format_func=lambda x: "Ya, gula darah tinggi (di atas 120)" if x == 1 else "Tidak, gula darah normal (120 ke bawah)",
+                help="Hasil cek gula darah setelah puasa minimal 8 jam."
             )
             restecg = st.selectbox(
-                "Hasil Rekam Jantung / EKG Istirahat", [0, 1, 2],
+                "7. Hasil Rekam Jantung (EKG) Saat Istirahat", [0, 1, 2],
                 format_func=lambda x: {
-                    0: "0 - Normal",
-                    1: "1 - Kelainan gelombang ST-T",
-                    2: "2 - Penebalan bilik kiri jantung (Hipertrofi)"
-                }[x]
+                    0: "Normal (tidak ada kelainan)",
+                    1: "Ada sedikit gangguan irama/gelombang jantung",
+                    2: "Ada tanda pembengkakan otot bilik jantung"
+                }[x],
+                help="Dilihat dari catatan dokter pada kertas hasil rekam jantung (EKG)."
             )
             thalach = st.slider(
-                "Detak Jantung Maksimal Tercapai (bpm)", 60, 220, 150,
-                help="Denyut jantung tertinggi per menit saat uji beban/aktivitas fisik."
+                "8. Detak Jantung Tertinggi Saat Aktivitas (per menit)", 60, 220, 150,
+                help="Denyut nadi paling cepat saat berjalan cepat atau berolahraga."
             )
             exang = st.selectbox(
-                "Nyeri Dada Saat Berolahraga?", [0, 1],
-                format_func=lambda x: "Ya (Muncul nyeri saat aktivitas)" if x == 1 else "Tidak"
+                "9. Apakah Dada Terasa Nyeri Saat Berolahraga/Aktivitas Berat?", [0, 1],
+                format_func=lambda x: "Ya, dada terasa nyeri/sesak saat aktivitas" if x == 1 else "Tidak terasa nyeri"
             )
 
         with col_i3:
             oldpeak = st.slider(
-                "Penurunan Segmen ST Saat Olahraga (oldpeak)", 0.0, 7.0, 1.0, step=0.1,
-                help="Tingkat depresi segmen ST pada grafik EKG saat berolahraga dibandingkan saat istirahat."
+                "10. Tingkat Kelelahan Jantung di Grafik EKG (Skala 0 – 7)", 0.0, 7.0, 1.0, step=0.1,
+                help="Angka penurunan grafik rekam jantung setelah berolahraga (0 = sangat baik, makin tinggi makin berat)."
             )
             slope = st.selectbox(
-                "Pola Kemiringan Segmen ST Puncak", [0, 1, 2],
+                "11. Pola Grafik Jantung Setelah Puncak Olahraga", [0, 1, 2],
                 format_func=lambda x: {
-                    0: "0 - Menanjak (Upsloping)",
-                    1: "1 - Mendatar (Flat)",
-                    2: "2 - Menurun (Downsloping)"
+                    0: "Naik (Pemulihan jantung baik)",
+                    1: "Datar (Pemulihan jantung sedang)",
+                    2: "Menurun (Tanda jantung kurang suplai darah)"
                 }[x]
             )
             ca = st.selectbox(
-                "Jumlah Pembuluh Darah Utama Tersumbat", [0, 1, 2, 3],
-                format_func=lambda x: f"{x} pembuluh darah terdeteksi fluoroskopi",
-                help="Jumlah pembuluh darah utama (0–3) yang tampak mengalami penyempitan."
+                "12. Jumlah Pembuluh Darah Jantung yang Menyempit", [0, 1, 2, 3],
+                format_func=lambda x: "Tidak ada penyempitan (0 pembuluh)" if x == 0 else f"Ada {x} pembuluh darah menyempit",
+                help="Hasil pemeriksaan rontgen khusus pembuluh darah jantung (0 sampai 3)."
             )
             thal = st.selectbox(
-                "Kondisi Kelainan Darah / Aliran Jantung (Thalassemia)", [1, 2, 3],
+                "13. Kondisi Aliran Darah ke Otot Jantung", [1, 2, 3],
                 format_func=lambda x: {
-                    1: "1 - Aliran darah normal",
-                    2: "2 - Cacat permanen (Fixed Defect)",
-                    3: "3 - Cacat sementara / dapat pulih (Reversible Defect)"
+                    1: "Aliran darah normal dan lancar",
+                    2: "Ada gangguan aliran darah permanen (bekas luka jantung)",
+                    3: "Aliran darah sempat terhambat saat olahraga, tapi normal saat istirahat"
                 }[x],
-                help="Hasil pemindaian aliran darah otot jantung (Thallium stress test)."
+                help="Hasil tes pemindaian aliran darah jantung."
             )
 
-        submit = st.form_submit_button("🔍 Prediksi Risiko Penyakit Jantung")
+        submit = st.form_submit_button("🔍 Cek Hasil Prediksi Risiko")
 
     if submit:
         input_df = pd.DataFrame([{
@@ -236,14 +237,17 @@ with tab4:
         pred = model.predict(input_encoded)[0]
         prob = model.predict_proba(input_encoded)[0]
 
-        st.subheader("Hasil Analisis Skrining:")
+        st.subheader("📋 Kesimpulan Skrining Awal:")
         if pred == 1:
             st.error(
-                f"⚠️ **TERDETEKSI BERISIKO PENYAKIT JANTUNG (Label 1)** — Tingkat Keyakinan Model: **{prob[1]*100:.1f}%**\n\n"
-                "*Saran Tindak Lanjut: Pasien disarankan segera melakukan pemeriksaan lanjutan ke dokter spesialis jantung.*"
+                f"⚠️ **TERDETEKSI BERISIKO PENYAKIT JANTUNG** (Tingkat Keyakinan Sistem: **{prob[1]*100:.1f}%**)\n\n"
+                "**Apa artinya ini?** Berdasarkan pola data medis Anda, sistem mendeteksi adanya tanda-tanda penyempitan pembuluh darah jantung. "
+                "Segera konsultasikan hasil ini ke dokter atau fasilitas kesehatan terdekat untuk pemeriksaan lebih lanjut."
             )
         else:
             st.success(
-                f"✅ **TIDAK BERISIKO / KONDISI JANTUNG SEHAT (Label 0)** — Tingkat Keyakinan Model: **{prob[0]*100:.1f}%**\n\n"
-                "*Saran Tindak Lanjut: Pertahankan pola hidup sehat dan lakukan pemeriksaan rutin berkala.*"
+                f"✅ **KONDISI JANTUNG CENDERUNG AMAN / TIDAK BERISIKO** (Tingkat Keyakinan Sistem: **{prob[0]*100:.1f}%**)\n\n"
+                "**Apa artinya ini?** Berdasarkan data yang dimasukkan, kondisi jantung Anda berada dalam kategori aman. "
+                "Tetap jaga pola makan sehat, rutin berolahraga, dan lakukan cek kesehatan berkala."
             )
+        st.caption("Catatan: Hasil ini merupakan alat bantu deteksi dini berbasis data (Decision Tree) sesuai tujuan penelitian, bukan pengganti diagnosis resmi dokter.")
