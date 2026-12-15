@@ -3,8 +3,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
-import joblib
-from sklearn.tree import plot_tree, export_text
+from sklearn.tree import DecisionTreeClassifier, plot_tree, export_text
 from sklearn.metrics import accuracy_score, recall_score, precision_score, f1_score, confusion_matrix
 from sklearn.model_selection import train_test_split
 
@@ -14,19 +13,35 @@ st.title("🫀 Sistem Pendukung Keputusan Klinis (CDSS) Risiko Penyakit Jantung"
 st.markdown("**Analisis Penambangan Data Menggunakan Algoritma Decision Tree** | Oleh: **Fatur Lukman (A11.2024.16076)**")
 st.divider()
 
-# Load Data & Model hasil training dari Colab
-df_raw = pd.read_csv("heart.csv")
-df_clean = df_raw.drop_duplicates().reset_index(drop=True)
-model = joblib.load("best_model_dt.pkl")
-model_columns = joblib.load("model_columns.pkl")
+# Load Data & Latih Model Langsung (Bebas Error Perbedaan Versi Pickle)
+@st.cache_resource
+def load_and_train():
+    df_raw = pd.read_csv("heart.csv")
+    df_clean = df_raw.drop_duplicates().reset_index(drop=True)
+    
+    cat_cols = ["cp", "restecg", "slope", "thal"]
+    df_encoded = pd.get_dummies(df_clean, columns=cat_cols, drop_first=False)
+    
+    X = df_encoded.drop("target", axis=1)
+    y = df_encoded["target"]
+    
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.20, stratify=y, random_state=42
+    )
+    
+    model = DecisionTreeClassifier(
+        criterion="gini",
+        max_depth=4,
+        min_samples_split=5,
+        min_samples_leaf=5,
+        random_state=42
+    )
+    model.fit(X_train, y_train)
+    y_pred = model.predict(X_test)
+    
+    return df_raw, df_clean, model, list(X.columns), cat_cols, X_test, y_test, y_pred
 
-# Persiapkan data uji untuk evaluasi
-cat_cols = ["cp", "restecg", "slope", "thal"]
-df_encoded = pd.get_dummies(df_clean, columns=cat_cols, drop_first=False)
-X = df_encoded.drop("target", axis=1)
-y = df_encoded["target"]
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.20, stratify=y, random_state=42)
-y_pred = model.predict(X_test)
+df_raw, df_clean, model, model_columns, cat_cols, X_test, y_test, y_pred = load_and_train()
 
 # 4 Tab sesuai Ketentuan UAS
 tab1, tab2, tab3, tab4 = st.tabs([
