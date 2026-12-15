@@ -1,0 +1,159 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import joblib
+from sklearn.tree import plot_tree, export_text
+from sklearn.metrics import accuracy_score, recall_score, precision_score, f1_score, confusion_matrix
+from sklearn.model_selection import train_test_split
+
+st.set_page_config(page_title="CDSS Risiko Penyakit Jantung", page_icon="🫀", layout="wide")
+
+st.title("🫀 Sistem Pendukung Keputusan Klinis (CDSS) Risiko Penyakit Jantung")
+st.markdown("**Analisis Penambangan Data Menggunakan Algoritma Decision Tree** | Oleh: **Fatur Lukman (A11.2024.16076)**")
+st.divider()
+
+# Load Data & Model hasil training dari Colab
+df_raw = pd.read_csv("heart.csv")
+df_clean = df_raw.drop_duplicates().reset_index(drop=True)
+model = joblib.load("best_model_dt.pkl")
+model_columns = joblib.load("model_columns.pkl")
+
+# Persiapkan data uji untuk evaluasi
+cat_cols = ["cp", "restecg", "slope", "thal"]
+df_encoded = pd.get_dummies(df_clean, columns=cat_cols, drop_first=False)
+X = df_encoded.drop("target", axis=1)
+y = df_encoded["target"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.20, stratify=y, random_state=42)
+y_pred = model.predict(X_test)
+
+# 4 Tab sesuai Ketentuan UAS
+tab1, tab2, tab3, tab4 = st.tabs([
+    "1️⃣ Proses Bisnis & Dataset",
+    "2️⃣ Exploratory Data Analysis (EDA)",
+    "3️⃣ Algoritma & Deteksi Fitur",
+    "4️⃣ Simulasi Prediksi Pasien",
+])
+
+with tab1:
+    st.header("1. Proses Bisnis (Masalah & Tujuan)")
+    col1, col2 = st.columns(2)
+    with col1:
+        st.info(
+            "**Permasalahan Bisnis:**\n"
+            "- Penyakit jantung merupakan penyebab kematian tertinggi.\n"
+            "- Diagnosis medis konvensional memakan waktu lama & biaya tes lab mahal.\n"
+            "- Data rekam medis pasien menumpuk namun belum dimanfaatkan untuk skrining dini."
+        )
+    with col2:
+        st.success(
+            "**Tujuan Proyek:**\n"
+            "- Membangun model *Decision Tree* transparan (*white-box*) untuk deteksi dini risiko jantung.\n"
+            "- Memprioritaskan sensitivitas (**Recall ≥ 85%**) agar pasien berisiko tidak lolos deteksi (*False Negative* rendah).\n"
+            "- Menghasilkan aturan klinis (*If-Then Rules*) yang mudah diverifikasi dokter."
+        )
+
+    st.header("2. Dataset & Penjelasan Label")
+    st.markdown(
+        "- **Sumber:** Kaggle (*Heart Disease Dataset*) / UCI Machine Learning Repository.\n"
+        "- **Label `0` (Negatif / Sehat):** Penyempitan pembuluh darah < 50%.\n"
+        "- **Label `1` (Positif / Berisiko):** Penyempitan pembuluh darah > 50%."
+    )
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Data Mentah Awal", f"{len(df_raw)} Baris")
+    m2.metric("Data Duplikat Dihapus", f"{df_raw.duplicated().sum()} Baris")
+    m3.metric("Data Pasien Unik", f"{len(df_clean)} Baris")
+
+    st.dataframe(df_clean.head(10))
+
+with tab2:
+    st.header("Exploratory Data Analysis (EDA)")
+    st.write(f"Total *Missing Values* setelah pembersihan: **{df_clean.isnull().sum().sum()}**")
+    st.dataframe(df_clean.describe().T)
+
+    c1, c2 = st.columns([1, 2])
+    with c1:
+        fig1, ax1 = plt.subplots(figsize=(5, 4))
+        sns.countplot(data=df_clean, x="target", hue="target", palette=["#2ecc71", "#e74c3c"], legend=False, ax=ax1)
+        ax1.set_xticks([0, 1])
+        ax1.set_xticklabels(["0 (Sehat)", "1 (Berisiko)"])
+        ax1.set_title("Distribusi Kelas Target (302 Data Unik)")
+        st.pyplot(fig1)
+    with c2:
+        fig2, ax2 = plt.subplots(figsize=(10, 6))
+        sns.heatmap(df_clean.corr(), annot=True, fmt=".2f", cmap="coolwarm", ax=ax2)
+        ax2.set_title("Correlation Heatmap Antar-Atribut Klinis")
+        st.pyplot(fig2)
+
+with tab3:
+    st.header("Evaluasi Decision Tree & Deteksi Fitur Dominan")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Accuracy", f"{accuracy_score(y_test, y_pred)*100:.2f}%")
+    c2.metric("Recall", f"{recall_score(y_test, y_pred)*100:.2f}%")
+    c3.metric("Precision", f"{precision_score(y_test, y_pred)*100:.2f}%")
+    c4.metric("F1-Score", f"{f1_score(y_test, y_pred)*100:.2f}%")
+
+    col_m1, col_m2 = st.columns([1, 1.5])
+    with col_m1:
+        st.subheader("Confusion Matrix")
+        fig_cm, ax_cm = plt.subplots(figsize=(4.5, 3.8))
+        sns.heatmap(confusion_matrix(y_test, y_pred), annot=True, fmt="d", cmap="Blues",
+                    xticklabels=["Pred: 0", "Pred: 1"], yticklabels=["Aktual: 0", "Aktual: 1"], ax=ax_cm)
+        st.pyplot(fig_cm)
+
+    with col_m2:
+        st.subheader("Deteksi Fitur Paling Berpengaruh (Feature Importance)")
+        importances = pd.Series(model.feature_importances_, index=model_columns).sort_values(ascending=False)
+        top_fi = importances[importances > 0]
+        fig_fi, ax_fi = plt.subplots(figsize=(6, 4))
+        sns.barplot(x=top_fi.values, y=top_fi.index, hue=top_fi.index, palette="viridis", legend=False, ax=ax_fi)
+        ax_fi.set_title("Peringkat Fitur Penentu Risiko Penyakit Jantung")
+        st.pyplot(fig_fi)
+
+    st.subheader("Visualisasi Pohon Keputusan (Decision Tree)")
+    fig_tree, ax_tree = plt.subplots(figsize=(20, 9))
+    plot_tree(model, feature_names=model_columns, class_names=["Sehat (0)", "Berisiko (1)"],
+              filled=True, rounded=True, fontsize=9, ax=ax_tree)
+    st.pyplot(fig_tree)
+
+    with st.expander("Lihat Aturan Keputusan (If-Then Rules)"):
+        st.code(export_text(model, feature_names=model_columns), language="text")
+
+with tab4:
+    st.header("🩺 Simulasi Skrining Pasien")
+    with st.form("form_prediksi"):
+        col_i1, col_i2, col_i3 = st.columns(3)
+        with col_i1:
+            age = st.slider("Usia (age)", 20, 100, 54)
+            sex = st.selectbox("Jenis Kelamin (sex)", [1, 0], format_func=lambda x: "1 - Laki-laki" if x == 1 else "0 - Perempuan")
+            cp = st.selectbox("Tipe Nyeri Dada (cp)", [0, 1, 2, 3])
+            trestbps = st.slider("Tekanan Darah (trestbps)", 80, 220, 130)
+            chol = st.slider("Kolesterol (chol)", 100, 600, 240)
+        with col_i2:
+            fbs = st.selectbox("Gula Darah Puasa > 120 (fbs)", [0, 1])
+            restecg = st.selectbox("Hasil EKG (restecg)", [0, 1, 2])
+            thalach = st.slider("Detak Jantung Maks (thalach)", 60, 220, 150)
+            exang = st.selectbox("Nyeri Dada Olahraga (exang)", [0, 1])
+        with col_i3:
+            oldpeak = st.slider("Depresi ST (oldpeak)", 0.0, 7.0, 1.0, step=0.1)
+            slope = st.selectbox("Kemiringan ST (slope)", [0, 1, 2])
+            ca = st.selectbox("Pembuluh Darah Utama (ca)", [0, 1, 2, 3])
+            thal = st.selectbox("Thalassemia (thal)", [1, 2, 3])
+
+        submit = st.form_submit_button("🔍 Prediksi Risiko")
+
+    if submit:
+        input_df = pd.DataFrame([{
+            "age": age, "sex": sex, "trestbps": trestbps, "chol": chol,
+            "fbs": fbs, "thalach": thalach, "exang": exang, "oldpeak": oldpeak,
+            "ca": ca, "cp": cp, "restecg": restecg, "slope": slope, "thal": thal
+        }])
+        input_encoded = pd.get_dummies(input_df, columns=cat_cols).reindex(columns=model_columns, fill_value=0)
+        pred = model.predict(input_encoded)[0]
+        prob = model.predict_proba(input_encoded)[0]
+
+        if pred == 1:
+            st.error(f"⚠️ **BERISIKO PENYAKIT JANTUNG (Label 1)** — Probabilitas: **{prob[1]*100:.1f}%**")
+        else:
+            st.success(f"✅ **TIDAK BERISIKO / SEHAT (Label 0)** — Probabilitas: **{prob[0]*100:.1f}%**")
